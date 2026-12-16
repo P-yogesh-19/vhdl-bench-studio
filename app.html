@@ -571,7 +571,8 @@ body{background:#f5f3ff}
 .wire.bus,.cs .w.b{stroke:#6a3df0;stroke-width:3.4}
 .cs .w.lo{stroke:#c4b5fd;opacity:.38}
 .cs .w.hi,.wire.hi{stroke:#6a3df0;opacity:1}
-.cs .wflow{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:3 13;opacity:.88;pointer-events:none;animation:wflow .75s linear infinite}
+.cs .wflow{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:3 13;opacity:.88;pointer-events:none;display:none;animation:wflow .75s linear infinite}
+#cwrap.playing .cs .wflow{display:block}
 @keyframes wflow{to{stroke-dashoffset:-16}}
 .gc .gt,.cs text{fill:#1e1b4b}
 .gc .pn{fill:#6b6590}
@@ -4279,7 +4280,7 @@ const GB = (function () {
     $('cmod').innerHTML = circ.mods.map((m, i) => `<option value="${i}">${esc(m.label)}</option>`).join(''); $('cmod').value = circ.mod;
     circBuildCur(); circDraw();
   }
-  function circStop() { if (circ.timer) { clearInterval(circ.timer); circ.timer = 0; $('cplay').textContent = 'Play'; } }
+  function circStop() { $('cwrap').classList.remove('playing'); if (circ.timer) { clearInterval(circ.timer); circ.timer = 0; $('cplay').textContent = 'Play'; } }
   function setView(v) { showView(v === 'gates' ? 'designer' : v === true ? 'schematic' : 'wave'); }   // false = waveform, true = schematic, 'gates' = designer
   document.querySelectorAll('[data-cmode]').forEach(b => b.addEventListener('click', () => {
     circ.mode = b.dataset.cmode; document.querySelectorAll('[data-cmode]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); circDraw();
@@ -4292,7 +4293,7 @@ const GB = (function () {
   $('cplay').addEventListener('click', () => {
     if (circ.timer) return circStop();
     if (!st.result) return;
-    $('cplay').textContent = 'Pause';
+    $('cplay').textContent = 'Pause'; $('cwrap').classList.add('playing');
     circ.timer = setInterval(() => { st.cursor = (st.cursor || 0) + st.result.endFs / 150; if (st.cursor >= st.result.endFs) st.cursor = 0; circDraw(); }, 80);
   });
 
