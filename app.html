@@ -3571,11 +3571,11 @@ const GB = (function () {
     $('empty').style.display = st.result ? 'none' : 'grid';
     const W = st.result ? Math.max(300, cw) : cw;
     const H = st.result ? Math.max(ch - 2, RULER_H + sigs.length * ROW_H + 10) : Math.max(1, ch - 2);
-    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    const pixW = Math.round(W * dpr), pixH = Math.round(H * dpr);
     if (cv.style.width !== W + 'px') cv.style.width = W + 'px';
     if (cv.style.height !== H + 'px') cv.style.height = H + 'px';
-    if (cv.width !== pw) cv.width = pw;
-    if (cv.height !== ph) cv.height = ph;
+    if (cv.width !== pixW) cv.width = pixW;
+    if (cv.height !== pixH) cv.height = pixH;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = C('--scope'); ctx.fillRect(0, 0, W, H);
     if (!st.result) return;
