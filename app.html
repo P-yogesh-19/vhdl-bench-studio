@@ -569,8 +569,10 @@ body{background:#f5f3ff}
 .gc .led{fill:#fff;stroke:#6a3df0;stroke-width:2.4}
 .wire,.cs .w{stroke:#6a3df0;stroke-width:2;opacity:.85}
 .wire.bus,.cs .w.b{stroke:#6a3df0;stroke-width:3.4}
-.cs .w.lo{stroke:#c4b5fd}
+.cs .w.lo{stroke:#c4b5fd;opacity:.38}
 .cs .w.hi,.wire.hi{stroke:#6a3df0;opacity:1}
+.cs .wflow{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:3 13;opacity:.88;pointer-events:none;animation:wflow .75s linear infinite}
+@keyframes wflow{to{stroke-dashoffset:-16}}
 .gc .gt,.cs text{fill:#1e1b4b}
 .gc .pn{fill:#6b6590}
 #run,.run,#g-sim,.gvbar .primary,.gbar .primary{background:#6a3df0!important;border-color:#6a3df0!important;color:#fff!important;font-weight:600;box-shadow:0 3px 10px rgba(106,61,240,.32)}
@@ -4017,14 +4019,19 @@ const GB = (function () {
       }
     }
   }
+  const SIG_PAL = [['#2563eb','#38bdf8'],['#7c3aed','#c084fc'],['#059669','#34d399'],['#d97706','#fbbf24'],['#e11d48','#fb7185'],['#0891b2','#22d3ee'],['#4f46e5','#818cf8'],['#0d9488','#2dd4bf']];
   function circSvg(g, val, z) {
-    const { nodes, edges, S } = g; let lane = 0, sw = '', sn = '', dots = ''; const done = new Set(), fan = {};
+    const { nodes, edges, S } = g; let lane = 0, sw = '', sn = '', dots = ''; const done = new Set(), fan = {}, sigIdx = new Map();
     edges.forEach((e, k) => {
       const a = e.a, b = e.b, x1 = a.x + a.w, y1 = pinY(a, e.ap, Math.max(1, a.ol.length)), x2 = b.x, y2 = pinY(b, e.bp, Math.max(1, b.ins.length));
       const v = e.sig ? val(e.sig) : null, wide = e.sig && S[e.sig] && S[e.sig].w > 1; let d;
+      const sk = e.sig || ('_e' + a.id + ':' + e.ap);
+      if (!sigIdx.has(sk)) sigIdx.set(sk, sigIdx.size % SIG_PAL.length);
+      const ci = sigIdx.get(sk);
       if (e.back || x2 < x1 + 40) { const ly = g.H0 + 8 + (lane++ % 8) * 8; d = `M${x1} ${y1}H${x1 + 10}V${ly}H${x2 - 10}V${y2}H${x2}`; }
       else { const xt = x1 + 10 + (a.id % 6) * 4, fk = a.id + ':' + e.ap; d = `M${x1} ${y1}H${xt}V${y2}H${x2}`; fan[fk] = (fan[fk] || 0) + 1; if (fan[fk] === 2) dots += `<circle class="j" cx="${xt}" cy="${y1}" r="3"/>`; }
-      sw += `<path class="w${wide ? ' b' : ''} ${v ? v.c : ''}" d="${d}"/>`;
+      sw += `<path class="w${wide ? ' b' : ''} ${v ? v.c : ''}" style="stroke:url(#sg-${ci})" marker-end="url(#sa-${ci})" d="${d}"/>`;
+      if (v && v.c !== 'lo') sw += `<path class="wflow" d="${d}"/>`;
       const key = a.id + ':' + e.ap;
       if (!done.has(key) && a.kind !== 'const') {
         done.add(key);
@@ -4035,7 +4042,8 @@ const GB = (function () {
     const clkIds = new Set(edges.filter(e => e.b.kind === 'ff' && e.bp === 1).map(e => e.a.id));
     for (const n of nodes) sn += `<g transform="translate(${n.x} ${n.y})"${n.go ? ` data-go="${esc(n.go)}"` : ''}>${n.go ? `<title>Click to open ${esc(n.label)}</title>` : ''}${shape(n, { nv: (n.kind === 'in' || n.kind === 'out') ? val(n.label) : null, S, clk: clkIds.has(n.id) })}${pinDots(n)}</g>`;
     circ.W = g.W;
-    return `<svg class="cs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.W} ${g.H}" width="${g.W * z}" height="${g.H * z}"><defs>${ARROW}</defs>${sw}${dots}${sn}</svg>`;
+    const sigDefs = SIG_PAL.map((p, i) => `<linearGradient id="sg-${i}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${p[0]}"/><stop offset="100%" stop-color="${p[1]}"/></linearGradient><marker id="sa-${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 1L10 5L0 9z" fill="${p[0]}"/></marker>`).join('');
+    return `<svg class="cs" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${g.W} ${g.H}" width="${g.W * z}" height="${g.H * z}"><defs>${ARROW}${sigDefs}</defs>${sw}${dots}${sn}</svg>`;
   }
   const ARROW = '<linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6e1ef"/><stop offset="1" stop-color="#f2eff7"/></linearGradient><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#615378"/></marker>';
 
