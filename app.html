@@ -3374,9 +3374,14 @@ const GB = (function () {
     const sv = JSON.parse(localStorage.getItem(LKEY) || 'null'); if (sv && isFinite(sv.pct)) edPct = Math.min(80, Math.max(20, sv.pct));
     const f = +localStorage.getItem('vhdlbench.fs'); if (f >= 9 && f <= 24) fs = f;
   } catch (e) { /* storage unavailable */ }
+  let resizeRaf = 0;
+  function queueResizeEvent() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; window.dispatchEvent(new Event('resize')); });
+  }
   function applyLayout() {
     edwrap.style.gridTemplateColumns = mqNarrow.matches ? '' : `minmax(0,${edPct}fr) 12px minmax(0,${100 - edPct}fr)`;
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    queueResizeEvent();
   }
   function saveLayout() { try { localStorage.setItem(LKEY, JSON.stringify({ pct: edPct })); } catch (e) { /* storage unavailable */ } }
   function resetLayout() { edPct = 50; applyLayout(); saveLayout(); resetPanels(); }
@@ -3410,7 +3415,7 @@ const GB = (function () {
   function applyPanels() {
     $('console').style.height = PS.con + 'px';
     gbodyEl.style.setProperty('--gpal-w', PS.pal + 'px'); gbodyEl.style.setProperty('--gside-w', PS.side + 'px');
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    queueResizeEvent();
   }
   function savePanels() { try { localStorage.setItem(P_KEY, JSON.stringify(PS)); } catch (e) { /* storage unavailable */ } }
   function resetPanels() { Object.assign(PS, P_DEF); applyPanels(); savePanels(); }
@@ -3558,11 +3563,17 @@ const GB = (function () {
     return t + ' fs';
   }
   function draw() {
-    const W = Math.max(300, wrap.clientWidth), sigs = visible(), dpr = window.devicePixelRatio || 1;
+    const cw = wrap.clientWidth, ch = wrap.clientHeight;
+    if (cw <= 0 || ch <= 0) return;
+    const sigs = visible(), dpr = window.devicePixelRatio || 1;
     $('empty').style.display = st.result ? 'none' : 'grid';
-    const H = st.result ? Math.max(wrap.clientHeight - 2, RULER_H + sigs.length * ROW_H + 10) : wrap.clientHeight;
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const W = st.result ? Math.max(300, cw) : cw;
+    const H = st.result ? Math.max(ch - 2, RULER_H + sigs.length * ROW_H + 10) : Math.max(1, ch - 2);
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    if (cv.style.width !== W + 'px') cv.style.width = W + 'px';
+    if (cv.style.height !== H + 'px') cv.style.height = H + 'px';
+    if (cv.width !== pw) cv.width = pw;
+    if (cv.height !== ph) cv.height = ph;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = C('--scope'); ctx.fillRect(0, 0, W, H);
     if (!st.result) return;
@@ -3705,7 +3716,14 @@ const GB = (function () {
     document.querySelectorAll('[data-radix]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw();
   }));
   $('showall').addEventListener('click', () => { st.hidden = new Set(); buildChips(); draw(); });
-  new ResizeObserver(() => draw()).observe(wrap);
+  let drawRaf = 0, lastWrapW = -1, lastWrapH = -1;
+  new ResizeObserver(() => {
+    const cw = wrap.clientWidth, ch = wrap.clientHeight;
+    if (cw === lastWrapW && ch === lastWrapH) return;
+    lastWrapW = cw; lastWrapH = ch;
+    if (drawRaf) return;
+    drawRaf = requestAnimationFrame(() => { drawRaf = 0; draw(); });
+  }).observe(wrap);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
 
   /* ------------------------------ circuit view ------------------------------ */
